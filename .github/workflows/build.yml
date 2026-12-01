@@ -31,7 +31,7 @@ jobs:
 
       - name: Unzip project
         run: |
-          unzip -o 021.zip -d proj
+          unzip -o NoAdsGallery_source_v0.2.1.zip -d proj
 
       - name: Build APK
         working-directory: proj/NoAdsGallery
