@@ -1,25 +1,48 @@
-name: build
-on: [push, workflow_dispatch]
+name: Build APK
+
+on:
+push:
+branches: [main, master]
+workflow_dispatch:
+
 permissions:
-  contents: write
+contents: write
+
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: unzip -o *.zip
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.7"
-      - run: gradle assembleDebug
-        working-directory: GalleryAndroid
-      - name: Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cp GalleryAndroid/app/build/outputs/apk/debug/app-debug.apk gallery.apk
-          gh release create "v${{ github.run_number }}" gallery.apk --title "gallery ${{ github.run_number }}" --notes "apk"
+build:
+runs-on: ubuntu-latest
+
+steps:
+  - name: Checkout
+    uses: actions/checkout@v4
+
+  - name: Unzip project
+    run: |
+      unzip -o 021.zip -d proj
+      ls -la proj/NoAdsGallery
+
+  - name: Setup Java
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
+
+  - name: Setup Gradle
+    uses: gradle/actions/setup-gradle@v4
+    with:
+      gradle-version: '8.9'
+
+  - name: Build APK
+    working-directory: proj/NoAdsGallery
+    run: gradle assembleDebug --no-daemon
+
+  - name: Publish APK
+    env:
+      GH_TOKEN: ${{ github.token }}
+    run: |
+      cp proj/NoAdsGallery/app/build/outputs/apk/debug/app-debug.apk gallery.apk
+
+      gh release create "v1.0.${{ github.run_number }}" gallery.apk \
+        --title "无广告相册 v1.0.${{ github.run_number }}" \
+        --notes "无广告相册 Android 安装包" \
+        --latest
