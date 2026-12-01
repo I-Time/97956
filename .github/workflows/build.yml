@@ -1,12 +1,14 @@
 name: build
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: unzip -o *.zip
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
@@ -15,7 +17,9 @@ jobs:
           gradle-version: "8.7"
       - run: gradle assembleDebug
         working-directory: GalleryAndroid
-      - uses: actions/upload-artifact@v4
-        with:
-          name: apk
-          path: GalleryAndroid/app/build/outputs/apk/debug/app-debug.apk
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp GalleryAndroid/app/build/outputs/apk/debug/app-debug.apk gallery.apk
+          gh release create "v${{ github.run_number }}" gallery.apk --title "gallery ${{ github.run_number }}" --notes "apk"
