@@ -31,7 +31,7 @@ jobs:
 
       - name: Unzip project
         run: |
-          unzip -o PureGallery_source_v0.5.32.zip -d proj
+          unzip -o PureGallery_source_v0.5.33.zip -d proj
 
       - name: Restore release signing key
         working-directory: proj/NoAdsGallery
