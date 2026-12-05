@@ -49,23 +49,41 @@ jobs:
           STORE_PASS: ${{ secrets.SIGNING_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        shell: bash
         run: |
-          if keytool -importkeystore \
-            -srckeystore release-keystore.jks \
-            -srcalias "$KEY_ALIAS" \
-            -srcstorepass "$STORE_PASS" \
-            -srckeypass "$KEY_PASS" \
-            -destkeystore /tmp/validate.jks \
-            -deststoretype JKS \
-            -deststorepass "$STORE_PASS" \
-            -destkeypass "$KEY_PASS" \
-            -noprompt >/dev/null 2>&1; then
-            echo "SIGNING CREDENTIALS VALID"
-          else
-            echo "::error::Signing credentials validation failed. Check store password, alias and key password."
+          echo "Checking keystore password and alias..."
+
+          if ! keytool -list \
+            -keystore release-keystore.jks \
+            -storepass "$STORE_PASS" \
+            -alias "$KEY_ALIAS" \
+            > /tmp/store-check.log 2>&1; then
+            echo "KEYSTORE_CHECK_FAILED"
+            cat /tmp/store-check.log
             exit 1
           fi
 
+          echo "KEYSTORE_AND_ALIAS_OK"
+          echo "Checking private key password..."
+
+          if keytool -importkeystore \
+            -srckeystore release-keystore.jks \
+            -srcstoretype JKS \
+            -srcstorepass "$STORE_PASS" \
+            -srcalias "$KEY_ALIAS" \
+            -srckeypass "$KEY_PASS" \
+            -destkeystore /tmp/validate.jks \
+            -deststoretype JKS \
+            -deststorepass TempStore123 \
+            -destkeypass TempKey123 \
+            -noprompt \
+            > /tmp/key-check.log 2>&1; then
+            echo "PRIVATE_KEY_PASSWORD_OK"
+          else
+            echo "PRIVATE_KEY_CHECK_FAILED"
+            cat /tmp/key-check.log
+            exit 1
+          fi
       - name: Build signed Release APK
         working-directory: proj/NoAdsGallery
         env:
