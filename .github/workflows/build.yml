@@ -49,8 +49,14 @@ jobs:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: gradle --no-daemon clean assembleRelease
-
+        run: gradle --no-daemon clean assembleRelease --console=plain --stacktrace > release-build.log 2>&1
+      - name: Show build errors
+        if: failure()
+        run: |
+          echo "===== Important errors ====="
+          grep -inE "ERROR: R8|Missing classes|What went wrong|Execution failed|Caused by:|e: " release-build.log | tail -n 80 || true
+          echo "===== Last 80 lines ====="
+          tail -n 80 release-build.log
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
