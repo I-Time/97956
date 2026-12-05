@@ -31,14 +31,28 @@ jobs:
 
       - name: Unzip project
         run: |
-          unzip -o PureGallery_source_v0.5.31.zip -d proj
+          unzip -o PureGallery_source_v0.5.31_signed.zip -d proj
 
-      - name: Build APK
+      - name: Restore release signing key
         working-directory: proj/NoAdsGallery
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+        run: |
+          test -n "$SIGNING_KEY_BASE64" || { echo "Missing SIGNING_KEY_BASE64"; exit 1; }
+          printf '%s' "$SIGNING_KEY_BASE64" | base64 --decode > release-keystore.jks
+          test -s release-keystore.jks
+          chmod 600 release-keystore.jks
+
+      - name: Build signed Release APK
+        working-directory: proj/NoAdsGallery
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: gradle --no-daemon clean assembleRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: no-ads-gallery-apk
+          name: puregallery-signed-release-apk
           path: proj/NoAdsGallery/app/build/outputs/apk/release/*.apk
