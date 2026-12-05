@@ -1,14 +1,12 @@
-name: Build APK
+name: Build PureGallery APK
 
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -18,23 +16,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle
+      - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Unzip project
+      - name: Extract project
         run: |
-          unzip -o PureGallery_source_v0.5.33.zip -d proj
+          unzip -q PureGallery_source_v0.5.33.zip -d proj
+          mv proj/NoAdsGallery proj/PureGallery
+          test -f proj/PureGallery/app/build.gradle.kts
 
-      - name: Restore release signing key
-        working-directory: proj/NoAdsGallery
+      - name: Restore signing key
+        working-directory: proj/PureGallery
         env:
           SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
         run: |
@@ -42,76 +42,18 @@ jobs:
           printf '%s' "$SIGNING_KEY_BASE64" | base64 --decode > release-keystore.jks
           test -s release-keystore.jks
           chmod 600 release-keystore.jks
-      - name: Verify restored keystore file
-        working-directory: proj/NoAdsGallery
-        run: |
-          echo "Restored keystore SHA-256:"
-          sha256sum release-keystore.jks
-          echo "Restored keystore size:"
-          wc -c < release-keystore.jks
-          
-      - name: Validate signing credentials
-        working-directory: proj/NoAdsGallery
-        env:
-          STORE_PASS: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        shell: bash
-        run: |
-          echo "Checking keystore password and alias..."
 
-          if ! keytool -list \
-            -keystore release-keystore.jks \
-            -storepass "$STORE_PASS" \
-            -alias "$KEY_ALIAS" \
-            > /tmp/store-check.log 2>&1; then
-            echo "KEYSTORE_CHECK_FAILED"
-            cat /tmp/store-check.log
-            exit 1
-          fi
-
-          echo "KEYSTORE_AND_ALIAS_OK"
-          echo "Checking private key password..."
-
-          if keytool -importkeystore \
-            -srckeystore release-keystore.jks \
-            -srcstoretype JKS \
-            -srcstorepass "$STORE_PASS" \
-            -srcalias "$KEY_ALIAS" \
-            -srckeypass "$KEY_PASS" \
-            -destkeystore /tmp/validate.jks \
-            -deststoretype JKS \
-            -deststorepass TempStore123 \
-            -destkeypass TempKey123 \
-            -noprompt \
-            > /tmp/key-check.log 2>&1; then
-            echo "PRIVATE_KEY_PASSWORD_OK"
-          else
-            echo "PRIVATE_KEY_CHECK_FAILED"
-            cat /tmp/key-check.log
-            exit 1
-          fi
-      - name: Build signed Release APK
-        working-directory: proj/NoAdsGallery
+      - name: Build signed release APK
+        working-directory: proj/PureGallery
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        shell: bash
-        run: |
-          if gradle --no-daemon clean assembleRelease > build.log 2>&1; then
-            echo "BUILD SUCCESS"
-          else
-            STATUS=$?
-            echo "BUILD FAILED - IMPORTANT ERRORS:"
-            grep -inE '(^e: | error:|What went wrong:|Execution failed|Could not|Unresolved reference|FAILURE:)' build.log | tail -n 60 || true
-            echo "LAST LOG LINES:"
-            tail -n 20 build.log
-            exit "$STATUS"
-          fi
+        run: gradle --no-daemon clean assembleRelease
 
-      - name: Upload APK
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: puregallery-signed-release-apk
-          path: proj/NoAdsGallery/app/build/outputs/apk/release/*.apk
+          name: puregallery-release-apk
+          path: proj/PureGallery/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
