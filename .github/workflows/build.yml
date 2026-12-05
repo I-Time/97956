@@ -43,44 +43,25 @@ jobs:
           test -s release-keystore.jks
           chmod 600 release-keystore.jks
 
-- name: Build signed Release APK
-  working-directory: proj/NoAdsGallery
-  env:
-    SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-    SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-    SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-  run: |
-    set +e
-    gradle --no-daemon clean assembleRelease > build.log 2>&1
-    STATUS=$?
-
-    if [ "$STATUS" -eq 0 ]; then
-      echo "BUILD SUCCESS"
-    else
-      echo "BUILD FAILED - IMPORTANT ERRORS:"
-      grep -inE '(^e: | error:| What went wrong:|Execution failed|Could not|Unresolved reference|FAILURE:)' build.log | tail -n 60
-      echo "LAST LOG LINES:"
-      tail -n 20 build.log
-    fi
-
-    exit "$STATUS"
-
-      - name: Show build errors
-        if: always()
-        shell: bash
+      - name: Build signed Release APK
         working-directory: proj/NoAdsGallery
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        shell: bash
         run: |
-          LOG="release-build.log"
-          if [ -f "$LOG" ]; then
-            echo "===== Important errors ====="
-            grep -inE "ERROR: R8|Missing classes|What went wrong|Execution failed|Caused by:| e: " "$LOG" | tail -n 100 || true
-            echo "===== Last 100 lines ====="
-            tail -n 100 "$LOG"
+          if gradle --no-daemon clean assembleRelease > build.log 2>&1; then
+            echo "BUILD SUCCESS"
           else
-            echo "Log file not found."
-            pwd
-            ls -la
+            STATUS=$?
+            echo "BUILD FAILED - IMPORTANT ERRORS:"
+            grep -inE '(^e: | error:|What went wrong:|Execution failed|Could not|Unresolved reference|FAILURE:)' build.log | tail -n 60 || true
+            echo "LAST LOG LINES:"
+            tail -n 20 build.log
+            exit "$STATUS"
           fi
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
