@@ -43,16 +43,27 @@ jobs:
           test -s release-keystore.jks
           chmod 600 release-keystore.jks
 
-      - name: Build signed Release APK
-        shell: bash
-        working-directory: proj/NoAdsGallery
-        env:
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: |
-          set -o pipefail
-          gradle --no-daemon clean assembleRelease --console=plain --stacktrace 2>&1 | tee release-build.log
+- name: Build signed Release APK
+  working-directory: proj/NoAdsGallery
+  env:
+    SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+    SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+    SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+  run: |
+    set +e
+    gradle --no-daemon clean assembleRelease > build.log 2>&1
+    STATUS=$?
+
+    if [ "$STATUS" -eq 0 ]; then
+      echo "BUILD SUCCESS"
+    else
+      echo "BUILD FAILED - IMPORTANT ERRORS:"
+      grep -inE '(^e: | error:| What went wrong:|Execution failed|Could not|Unresolved reference|FAILURE:)' build.log | tail -n 60
+      echo "LAST LOG LINES:"
+      tail -n 20 build.log
+    fi
+
+    exit "$STATUS"
 
       - name: Show build errors
         if: always()
