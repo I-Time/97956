@@ -42,6 +42,29 @@ jobs:
           printf '%s' "$SIGNING_KEY_BASE64" | base64 --decode > release-keystore.jks
           test -s release-keystore.jks
           chmod 600 release-keystore.jks
+          
+      - name: Validate signing credentials
+        working-directory: proj/NoAdsGallery
+        env:
+          STORE_PASS: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          if keytool -importkeystore \
+            -srckeystore release-keystore.jks \
+            -srcalias "$KEY_ALIAS" \
+            -srcstorepass "$STORE_PASS" \
+            -srckeypass "$KEY_PASS" \
+            -destkeystore /tmp/validate.jks \
+            -deststoretype JKS \
+            -deststorepass "$STORE_PASS" \
+            -destkeypass "$KEY_PASS" \
+            -noprompt >/dev/null 2>&1; then
+            echo "SIGNING CREDENTIALS VALID"
+          else
+            echo "::error::Signing credentials validation failed. Check store password, alias and key password."
+            exit 1
+          fi
 
       - name: Build signed Release APK
         working-directory: proj/NoAdsGallery
