@@ -42,6 +42,13 @@ jobs:
           printf '%s' "$SIGNING_KEY_BASE64" | base64 --decode > release-keystore.jks
           test -s release-keystore.jks
           chmod 600 release-keystore.jks
+      - name: Verify restored keystore file
+        working-directory: proj/NoAdsGallery
+        run: |
+          echo "Restored keystore SHA-256:"
+          sha256sum release-keystore.jks
+          echo "Restored keystore size:"
+          wc -c < release-keystore.jks
           
       - name: Validate signing credentials
         working-directory: proj/NoAdsGallery
