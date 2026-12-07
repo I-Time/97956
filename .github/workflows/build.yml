@@ -29,7 +29,7 @@ jobs:
 
       - name: Extract project
         run: |
-          unzip -q PureMedia_source_v0.5.41_video_com.puremedia.player_fixed.zip -d proj
+          unzip -q PureMedia_source_v0.5.42_video_com.puremedia.player.zip -d proj
           mv proj/NoAdsGallery proj/PureGallery
           test -f proj/PureGallery/app/build.gradle.kts
 
