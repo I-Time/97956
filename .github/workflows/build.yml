@@ -29,7 +29,7 @@ jobs:
 
       - name: Extract project
         run: |
-          unzip -q PureGallery_source_v0.5.39_iconfix2.zip -d proj
+          unzip -q PureGallery_source_v0.5.39_icon_pickerfix.zip -d proj
           mv proj/NoAdsGallery proj/PureGallery
           test -f proj/PureGallery/app/build.gradle.kts
 
