@@ -24,7 +24,7 @@ jobs:
 
       - name: Extract PureCamera source
         run: |
-          unzip -q purecamera_1.0.04.zip -d proj
+          unzip -q purecamera_1.0.05.zip -d proj
           test -f proj/PureCamera/app/build.gradle.kts
 
       - name: Restore signing key
