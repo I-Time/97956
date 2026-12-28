@@ -1,6 +1,13 @@
 name: Build PureCamera Release APK
 
+env:
+  VERSION: '1.0.06'
+
 on:
+  push:
+    paths:
+      - 'purecamera_*.zip'
+      - '.github/workflows/build.yml'
   workflow_dispatch:
 
 jobs:
@@ -24,7 +31,7 @@ jobs:
 
       - name: Extract PureCamera source
         run: |
-          unzip -q purecamera_1.0.06.zip -d proj
+          unzip -q "purecamera_${VERSION}.zip" -d proj
           test -f proj/PureCamera/app/build.gradle.kts
 
       - name: Restore signing key
