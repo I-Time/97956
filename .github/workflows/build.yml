@@ -6,7 +6,7 @@ env:
 on:
   push:
     paths:
-      - 'purecamera_*.zip'
+      - 'purecamera*.zip'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
