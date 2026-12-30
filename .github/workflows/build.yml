@@ -1,12 +1,12 @@
 name: Build PureCamera Release APK
 
 env:
-  VERSION: '1.0.21'
+  VERSION: '1.0.002'
 
 on:
   push:
     paths:
-      - 'purecamera*.zip'
+      - 'PureFinance*.zip'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -29,9 +29,9 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract PureCamera source
+      - name: Extract PureFinance source
         run: |
-          unzip -q "purecamera${VERSION}.zip" -d proj
+          unzip -q "PureFinance${VERSION}.zip" -d proj
           test -f proj/PureCamera/app/build.gradle.kts
 
       - name: Restore signing key
@@ -40,7 +40,7 @@ jobs:
           test -s release-keystore.jks
 
       - name: Build signed Release APK
-        working-directory: proj/PureCamera
+        working-directory: proj/PureFinance
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
@@ -51,6 +51,6 @@ jobs:
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: purecamera-release-apk
-          path: proj/PureCamera/app/build/outputs/apk/release/*.apk
+          name: PureFinance-release-apk
+          path: proj/PureFinanc/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
