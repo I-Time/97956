@@ -1,4 +1,4 @@
-name: Build PureCamera Release APK
+name: Build PureFinance Release APK
 
 env:
   VERSION: '1.0.002'
@@ -32,7 +32,7 @@ jobs:
       - name: Extract PureFinance source
         run: |
           unzip -q "PureFinance${VERSION}.zip" -d proj
-          test -f proj/PureCamera/app/build.gradle.kts
+          test -f proj/PureFinance/app/build.gradle.kts
 
       - name: Restore signing key
         run: |
@@ -52,5 +52,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PureFinance-release-apk
-          path: proj/PureFinanc/app/build/outputs/apk/release/*.apk
+          path: proj/PureFinance/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
